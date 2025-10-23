@@ -35,3 +35,49 @@ La aplicación sigue una arquitectura limpia y escalable, basada en patrones de 
     *   La aplicación siempre intenta obtener los datos más frescos de la fuente **remota** (API de red).
     *   Si la llamada remota tiene éxito, los datos se guardan en la fuente **local** (base de datos Room), que actúa como caché.
     *   Si la llamada remota falla, la aplicación recurre a los datos de la caché local para proporcionar una experiencia de usuario funcional incluso sin conexión.
+
+## Diagrama de la aplicación
+
+     +-----------------------------------------------------------------+
+     |                            UI Layer                             |
+     |-----------------------------------------------------------------|
+     |                                                                 |
+     |  +------------------+       (observes)      +-----------------+ |
+     |  |  PostListScreen  |--------------------> | PostViewModel   | |
+     |  | (Compose View)   |                       | (Handles State) | |
+     |  +------------------+       (emits UiState) +-----------------+ |
+     |          ^                                          |           |
+     |          | (User clicks/swipes)                     | (Requests data)
+     |          v                                          v           |
+     +-----------------------------------------------------------------+
+                                                            |
+     +-----------------------------------------------------------------+
+     |                           Data Layer                            |
+     |-----------------------------------------------------------------|
+     |                                                                 |
+     |                                           +-------------------+ |
+     |                                           |  PostRepository   | |
+     |                                           | (Source of Truth) | |
+     |                                           +-------------------+ |
+     |                                               /           \     |
+     |                              (Fetches if needed)     (Reads/Writes)
+     |                                             /                 \   |
+     |                           +------------------+    +------------------+
+     |                           | PostApiService   |    |     PostDao      |
+     |                           | (Remote - Ktor)  |    |  (Local - Room)  |
+     |                           +------------------+    +------------------+
+     |                                                                 |
+     +-----------------------------------------------------------------+
+
+     +-----------------------------------------------------------------+
+     |                  Dependency Injection (Koin)                    |
+     |-----------------------------------------------------------------|
+     |                                                                 |
+     |   - networkModule  (provides PostApiService)                    |
+     |   - dataModule     (provides PostDao)                           |
+     |   - repositoryModule (provides PostRepository)                   |
+     |   - viewModelModule (provides ViewModels)                      |
+     |                                                                 |
+     |      ...conecta todas las capas de forma automática...          |
+     |                                                                 |
+     +-----------------------------------------------------------------+
