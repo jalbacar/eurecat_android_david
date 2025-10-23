@@ -39,4 +39,4 @@ La aplicación sigue una arquitectura limpia y escalable, basada en patrones de 
 ## Diagrama de la aplicación
 
   
-![Captura de pantalla](Untitled diagram-2025-10-23-180250.png).
+![Captura de pantalla](Untitled diagram-2025-10-23-180250.png)
