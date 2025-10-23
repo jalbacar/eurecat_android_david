@@ -1,7 +1,6 @@
 package com.example.visualizadorposts.di
 
 import com.example.visualizadorposts.data.AppDatabase
-import com.example.visualizadorposts.network.PostApiService
 import com.example.visualizadorposts.repository.PostRepository
 import com.example.visualizadorposts.repository.PostRepositoryImpl
 import com.example.visualizadorposts.viewmodel.PostDetailViewModel
@@ -13,7 +12,7 @@ import org.koin.dsl.bind
 import org.koin.dsl.module
 
 val dataModule = module {
-    single { PostApiService.create() }
+
     single { AppDatabase.getInstance(androidContext()) }
     single { get<AppDatabase>().postDao() }
 }

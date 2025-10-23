@@ -2,6 +2,7 @@ package com.example.visualizadorposts
 
 import android.app.Application
 import com.example.visualizadorposts.di.dataModule
+import com.example.visualizadorposts.di.networkModule
 import com.example.visualizadorposts.di.repositoryModule
 import com.example.visualizadorposts.di.viewModelModule
 import org.koin.android.ext.koin.androidContext
@@ -12,10 +13,9 @@ class MyApplication : Application() {
         super.onCreate()
 
         startKoin {
-
             androidContext(this@MyApplication)
-           //Cargamos los modulos
-            modules(dataModule, repositoryModule, viewModelModule)
+            // Cargamos todos los módulos de la aplicación
+            modules(dataModule, repositoryModule, viewModelModule, networkModule)
         }
     }
 }

@@ -8,8 +8,8 @@ import com.example.visualizadorposts.data.toEntity
 import com.example.visualizadorposts.data.toPost
 import com.example.visualizadorposts.network.PostApiService
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.flow
-
+import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.onStart
 
 interface PostRepository {
     fun getPosts(): Flow<Resource<List<Post>>>
@@ -21,39 +21,35 @@ class PostRepositoryImpl(
     private val postDao: PostDao
 ) : PostRepository {
 
-    override fun getPosts(): Flow<Resource<List<Post>>> = flow {
-        // emitir loading con los datos cacheados
-        emit(Resource.Loading(data = postDao.getAllSuspend().map { it.toPost() }))
-
-        try {
-            //intenta obtener losd atos de la apo
-            val remotePosts = apiService.getPosts()
-            postDao.upsertAll(remotePosts.map { it.toEntity() })
-
-            //emitir succes con los datos de la bd
-            emit(Resource.Success(postDao.getAllSuspend().map { it.toPost() }))
-        } catch (e: Exception) {
-            //emitmos error pero mantemoes los datos cacehados
-            emit(Resource.Error(
-                message = "Erro, mostrando datos en cache",
-                data = postDao.getAllSuspend().map { it.toPost() }
-            ))
-        }
-    }
-//Lo mismo que el de arriba pero por id
-    override fun getPostById(id: Int): Flow<Resource<Post?>> = flow {
-        emit(Resource.Loading(data = postDao.getByIdSuspend(id)?.toPost()))
-
-        try {
-            apiService.getPostById(id)?.let {
-                postDao.upsertAll(listOf(it.toEntity()))
+    override fun getPosts(): Flow<Resource<List<Post>>> {
+        return postDao.getAll()
+            .map { posts -> 
+                Resource.Success(posts.map { it.toPost() }) as Resource<List<Post>>
             }
-            emit(Resource.Success(postDao.getByIdSuspend(id)?.toPost()))
-        } catch (e: Exception) {
-            emit(Resource.Error(
-                message = "Erro, mostrando datos en cache..",
-                data = postDao.getByIdSuspend(id)?.toPost()
-            ))
-        }
+            .onStart {
+                emit(Resource.Loading())
+                try {
+                    val remotePosts = apiService.getPosts()
+                    postDao.upsertAll(remotePosts.map { it.toEntity() })
+                } catch (e: Exception) {
+                }
+            }
+    }
+
+    override fun getPostById(id: Int): Flow<Resource<Post?>> {
+        return postDao.getById(id)
+            .map { post -> 
+                Resource.Success(post?.toPost()) as Resource<Post?>
+            }
+            .onStart {
+                emit(Resource.Loading())
+                try {
+                    apiService.getPostById(id)?.let {
+                        postDao.upsertAll(listOf(it.toEntity()))
+                    }
+                } catch (e: Exception) {
+                    emit(Resource.Error("Error"))
+                }
+            }
     }
 }
