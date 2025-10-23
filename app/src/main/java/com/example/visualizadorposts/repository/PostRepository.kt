@@ -8,50 +8,44 @@ import com.example.visualizadorposts.network.PostApiService
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 
-/* Repostiroio de la aplicaicon
- */
 interface PostRepository {
-
     fun getPosts(): Flow<List<Post>>
-
-
     suspend fun refreshPosts()
-
     fun getPostById(id: Int): Flow<Post?>
+    suspend fun refreshPostById(id: Int)
 }
 
-/*
- La implementacion real del repostiroio
- */
 class PostRepositoryImpl(
     private val apiService: PostApiService,
     private val postDao: PostDao
 ) : PostRepository {
 
-    /**
-     Deuleve la lista de post direcaten de local, hace un mapeo para paasarlos a post que son intereprtables a la api
-     */
     override fun getPosts(): Flow<List<Post>> {
         return postDao.getAll().map { entities ->
             entities.map { it.toPost() }
         }
     }
 
-    /**
-        Obteneomos los post mas recientes desde la api.
-     */
     override suspend fun refreshPosts() {
         try {
             val remotePosts = apiService.getPosts()
             postDao.upsertAll(remotePosts.map { it.toEntity() })
         } catch (e: Exception) {
-            // El error de red no interrumpe el flujo local.
             println("Error refreshing posts: ${e.message}")
         }
     }
-
-
+//FUnciones para coger el id del post y refrescarlo, añadiddas para el apartado de detalle
     override fun getPostById(id: Int): Flow<Post?> {
         return postDao.getById(id).map { it?.toPost() }
+    }
+
+    override suspend fun refreshPostById(id: Int) {
+        try {
+            apiService.getPostById(id)?.let {
+                postDao.upsertAll(listOf(it.toEntity()))
+            }
+        } catch (e: Exception) {
+            println("Error refreshing post by id: ${e.message}")
+        }
     }
 }
