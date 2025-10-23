@@ -1,18 +1,19 @@
+
 package com.example.visualizadorposts.repository
 
 import com.example.visualizadorposts.data.Post
 import com.example.visualizadorposts.data.PostDao
+import com.example.visualizadorposts.data.Resource
 import com.example.visualizadorposts.data.toEntity
 import com.example.visualizadorposts.data.toPost
 import com.example.visualizadorposts.network.PostApiService
 import kotlinx.coroutines.flow.Flow
-import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.flow
+
 
 interface PostRepository {
-    fun getPosts(): Flow<List<Post>>
-    suspend fun refreshPosts()
-    fun getPostById(id: Int): Flow<Post?>
-    suspend fun refreshPostById(id: Int)
+    fun getPosts(): Flow<Resource<List<Post>>>
+    fun getPostById(id: Int): Flow<Resource<Post?>>
 }
 
 class PostRepositoryImpl(
@@ -20,32 +21,39 @@ class PostRepositoryImpl(
     private val postDao: PostDao
 ) : PostRepository {
 
-    override fun getPosts(): Flow<List<Post>> {
-        return postDao.getAll().map { entities ->
-            entities.map { it.toPost() }
-        }
-    }
+    override fun getPosts(): Flow<Resource<List<Post>>> = flow {
+        // emitir loading con los datos cacheados
+        emit(Resource.Loading(data = postDao.getAllSuspend().map { it.toPost() }))
 
-    override suspend fun refreshPosts() {
         try {
+            //intenta obtener losd atos de la apo
             val remotePosts = apiService.getPosts()
             postDao.upsertAll(remotePosts.map { it.toEntity() })
+
+            //emitir succes con los datos de la bd
+            emit(Resource.Success(postDao.getAllSuspend().map { it.toPost() }))
         } catch (e: Exception) {
-            println("Error refreshing posts: ${e.message}")
+            //emitmos error pero mantemoes los datos cacehados
+            emit(Resource.Error(
+                message = "Erro, mostrando datos en cache.",
+                data = postDao.getAllSuspend().map { it.toPost() }
+            ))
         }
     }
-//FUnciones para coger el id del post y refrescarlo, añadiddas para el apartado de detalle
-    override fun getPostById(id: Int): Flow<Post?> {
-        return postDao.getById(id).map { it?.toPost() }
-    }
+//Lo mismo que el de arriba pero por id
+    override fun getPostById(id: Int): Flow<Resource<Post?>> = flow {
+        emit(Resource.Loading(data = postDao.getByIdSuspend(id)?.toPost()))
 
-    override suspend fun refreshPostById(id: Int) {
         try {
             apiService.getPostById(id)?.let {
                 postDao.upsertAll(listOf(it.toEntity()))
             }
+            emit(Resource.Success(postDao.getByIdSuspend(id)?.toPost()))
         } catch (e: Exception) {
-            println("Error refreshing post by id: ${e.message}")
+            emit(Resource.Error(
+                message = "Erro, mostrando datos en cache..",
+                data = postDao.getByIdSuspend(id)?.toPost()
+            ))
         }
     }
 }
