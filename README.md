@@ -38,46 +38,5 @@ La aplicación sigue una arquitectura limpia y escalable, basada en patrones de 
 
 ## Diagrama de la aplicación
 
-     +-----------------------------------------------------------------+
-     |                            UI Layer                             |
-     |-----------------------------------------------------------------|
-     |                                                                 |
-     |  +------------------+       (observes)      +-----------------+ |
-     |  |  PostListScreen  |--------------------> | PostViewModel   | |
-     |  | (Compose View)   |                       | (Handles State) | |
-     |  +------------------+       (emits UiState) +-----------------+ |
-     |          ^                                          |           |
-     |          | (User clicks/swipes)                     | (Requests data)
-     |          v                                          v           |
-     +-----------------------------------------------------------------+
-                                                            |
-     +-----------------------------------------------------------------+
-     |                           Data Layer                            |
-     |-----------------------------------------------------------------|
-     |                                                                 |
-     |                                           +-------------------+ |
-     |                                           |  PostRepository   | |
-     |                                           | (Source of Truth) | |
-     |                                           +-------------------+ |
-     |                                               /           \     |
-     |                              (Fetches if needed)     (Reads/Writes)
-     |                                             /                 \   |
-     |                           +------------------+    +------------------+
-     |                           | PostApiService   |    |     PostDao      |
-     |                           | (Remote - Ktor)  |    |  (Local - Room)  |
-     |                           +------------------+    +------------------+
-     |                                                                 |
-     +-----------------------------------------------------------------+
-
-     +-----------------------------------------------------------------+
-     |                  Dependency Injection (Koin)                    |
-     |-----------------------------------------------------------------|
-     |                                                                 |
-     |   - networkModule  (provides PostApiService)                    |
-     |   - dataModule     (provides PostDao)                           |
-     |   - repositoryModule (provides PostRepository)                   |
-     |   - viewModelModule (provides ViewModels)                      |
-     |                                                                 |
-     |      ...conecta todas las capas de forma automática...          |
-     |                                                                 |
-     +-----------------------------------------------------------------+
+  
+![Captura de pantalla](Untitled diagram-2025-10-23-180250.png).
