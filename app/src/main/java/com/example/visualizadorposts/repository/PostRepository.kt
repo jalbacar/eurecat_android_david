@@ -35,7 +35,7 @@ class PostRepositoryImpl(
         } catch (e: Exception) {
             //emitmos error pero mantemoes los datos cacehados
             emit(Resource.Error(
-                message = "Erro, mostrando datos en cache.",
+                message = "Erro, mostrando datos en cache",
                 data = postDao.getAllSuspend().map { it.toPost() }
             ))
         }
