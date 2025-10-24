@@ -69,5 +69,5 @@ De forma simultánea, emite un `Resource.Error` para que la interfaz pueda notif
 ## Diagrama de la aplicación
 
   
-![Diagrama de la aplicación](Untitled diagram-2025-10-24-135513.png).
+![Diagrama de la aplicación](app_diagram.png)
 
