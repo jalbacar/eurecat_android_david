@@ -19,22 +19,52 @@ La aplicación está construida utilizando un stack moderno de desarrollo de And
     *   [Turbine](https://github.com/cashapp/turbine) para testear `Flows` de Kotlin.
     *   [Robolectric](http://robolectric.org/) para ejecutar tests que requieren el framework de Android en la JVM.
 
-## Arquitectura
+# Arquitectura
 
-La aplicación sigue una arquitectura limpia y escalable, basada en patrones de diseño bien establecidos.
+La aplicación sigue una arquitectura **MVVM (Model–View–ViewModel)** clara y moderna, organizada en capas lógicas que reflejan la estructura del proyecto.
 
-*   **Patrón General**: **MVVM (Model-View-ViewModel)**. La UI (View) observa los datos expuestos por el ViewModel y reacciona a los cambios de estado. El ViewModel contiene la lógica de presentación y no tiene conocimiento directo de la UI.
+## Capa de Presentación (`ui`, `viewmodel`)
 
-*   **Alineación con Clean Architecture**: La estructura del proyecto se organiza en capas lógicas:
-    *   **Capa de UI (Presentación)**: Compuesta por los Composables (Vistas), el ViewModel y los estados de la UI. Su responsabilidad es mostrar los datos en pantalla y gestionar las interacciones del usuario.
-    *   **Capa de Dominio (Domain)**: Aunque no está explícitamente separada en un módulo, esta capa está representada por la lógica de negocio contenida en el `PostRepository`. Define las operaciones que la aplicación puede realizar.
-    *   **Capa de Datos (Data)**: Incluye el `PostRepository`, las fuentes de datos (local con Room y remota con Ktor) y los modelos de datos (`Post`). Es la responsable de abstraer el origen de los datos.
+La capa de UI está compuesta por los *Composables* (`PostListScreen`, `PostDetailScreen`), responsables de construir la interfaz de usuario con **Jetpack Compose**.  
+Esta capa se mantiene pasiva: observa los cambios de estado y envía los eventos del usuario al `ViewModel`.
 
-*   **Patrón de Fuente de Datos (Data Source Pattern)**: Se implementa una estrategia **Remote + Local**.
-    *   El **Repositorio** actúa como "fuente única de la verdad" (Single Source of Truth).
-    *   La aplicación siempre intenta obtener los datos más frescos de la fuente **remota** (API de red).
-    *   Si la llamada remota tiene éxito, los datos se guardan en la fuente **local** (base de datos Room), que actúa como caché.
-    *   Si la llamada remota falla, la aplicación recurre a los datos de la caché local para proporcionar una experiencia de usuario funcional incluso sin conexión.
+Los *ViewModels* (`PostViewModel`, `PostDetailViewModel`) contienen la lógica de presentación.  
+Exponen el estado de la interfaz mediante `StateFlow` y se comunican con el repositorio para obtener o actualizar la información.  
+Este enfoque favorece el desacoplamiento, la testabilidad y la reactividad de la aplicación.
+
+## Capa de Repositorio (`repository`)
+
+El `PostRepository` actúa como punto central de acceso a los datos y como mediador entre la lógica de la aplicación y las fuentes de información.  
+Su responsabilidad es coordinar la obtención de datos, decidir cuándo acceder a la red o a la base local, y emitir resultados de forma reactiva y segura para la UI.
+
+## Capa de Datos (`data`, `network`)
+
+Las fuentes de datos se dividen entre un origen remoto y uno local.
+
+- **Fuente remota (`network`):**  
+  Implementada por `PostApiServiceImpl`, que utiliza **Ktor** para realizar las llamadas HTTP y obtener los datos más recientes desde la API externa.
+
+- **Fuente local (`data`):**  
+  Implementada por `PostDao`, que utiliza **Room** para interactuar con la base de datos SQLite y funcionar como una caché persistente.
+
+En esta capa también se definen los modelos (`Post`, `PostEntity`) y las funciones de mapeo que permiten convertir los datos entre sus distintas representaciones (remota, local y de dominio).
+
+---
+
+## Estrategia de Datos
+
+### Enfoque *Network-First, Cache Fallback*
+
+La aplicación implementa una estrategia de obtención de datos basada en la red como fuente principal, con respaldo automático en la caché local.  
+Este enfoque garantiza que los usuarios vean siempre la información más actual posible, sin perder funcionalidad en caso de falta de conexión.
+
+Cuando un `ViewModel` solicita datos al repositorio, este emite inicialmente un estado de carga (`Resource.Loading`) para que la UI pueda mostrar un indicador de progreso.  
+A continuación, intenta obtener los datos desde la fuente remota.
+
+Si la respuesta de la red es exitosa, los datos se almacenan en la base local (**Room**) y el repositorio emite un `Resource.Success` con la información actualizada.  
+Si la solicitud falla, el repositorio recupera los datos almacenados en la base local y los devuelve a la UI como resultado exitoso desde la caché.  
+De forma simultánea, emite un `Resource.Error` para que la interfaz pueda notificar al usuario del problema o permitir reintentar la carga.
+
 
 ## Diagrama de la aplicación
 
