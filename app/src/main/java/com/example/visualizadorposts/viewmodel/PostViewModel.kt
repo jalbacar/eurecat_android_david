@@ -1,4 +1,3 @@
-
 package com.example.visualizadorposts.viewmodel
 
 import androidx.lifecycle.ViewModel
@@ -11,23 +10,42 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-//Estado de la vista
+
+/**
+ * Representa el estado de la UI para la pantalla de la lista de publicaciones.
+ *
+ * @property posts La lista de publicaciones a mostrar. Vacía por defecto.
+ * @property isLoading Indica si se están cargando nuevas publicaciones.
+ * @property userMessage Un mensaje para el usuario (ej. un error de red).
+ */
 data class PostListUiState(
     val posts: List<Post> = emptyList(),
     val isLoading: Boolean = false,
     val userMessage: String? = null
 )
 
+/**
+ * ViewModel para la pantalla que muestra la lista de publicaciones.
+ * Se encarga de obtener los posts desde el repositorio y de gestionar el estado de la UI.
+ *
+ * @param postRepository El repositorio para acceder a los datos de las publicaciones.
+ */
 class PostViewModel(private val postRepository: PostRepository) : ViewModel() {
-    //Parte privada
+    // Flujo de estado mutable y privado para gestionar el estado de la UI internamente.
     private val _uiState = MutableStateFlow(PostListUiState())
-    //Parte publica
+    // Flujo de estado público e inmutable para ser observado por la UI.
     val uiState: StateFlow<PostListUiState> = _uiState.asStateFlow()
-    //Inicilizacion
+    
+    // En el bloque de inicialización se llama a la función para cargar los posts.
     init {
         loadPosts()
     }
 
+    /**
+     * Obtiene las publicaciones desde el repositorio.
+     * Lanza una corrutina y observa el flujo de datos del repositorio.
+     * Actualiza el [_uiState] según los recursos emitidos (Loading, Success, Error).
+     */
     fun loadPosts() {
         viewModelScope.launch {
             postRepository.getPosts().collect { resource ->
@@ -36,7 +54,8 @@ class PostViewModel(private val postRepository: PostRepository) : ViewModel() {
                         _uiState.update {
                             it.copy(
                                 isLoading = true,
-                                posts = resource.data ?: it.posts //MOstrar datos en cache mientras carga
+                                // Muestra los datos cacheados mientras se actualiza en segundo plano.
+                                posts = resource.data ?: it.posts 
                             )
                         }
                     }
@@ -53,7 +72,8 @@ class PostViewModel(private val postRepository: PostRepository) : ViewModel() {
                         _uiState.update {
                             it.copy(
                                 isLoading = false,
-                                posts = resource.data ?: it.posts, //Mantener losd atos en cache en caso de error
+                                // Mantiene los datos cacheados en caso de error de red.
+                                posts = resource.data ?: it.posts, 
                                 userMessage = resource.message
                             )
                         }

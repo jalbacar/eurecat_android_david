@@ -26,17 +26,18 @@ import androidx.navigation.navArgument
 import com.example.visualizadorposts.ui.views.PostDetailScreen
 import com.example.visualizadorposts.ui.views.PostListScreen
 
-
+/**
+ * Composable principal de la aplicación que configura la estructura básica de la UI,
+ * incluyendo la barra de navegación superior (TopAppBar) y el host de navegación.
+ */
 @OptIn(ExperimentalMaterial3Api::class)
-
-//FUncion de navegracion entre pantallas
 @Composable
 fun PostApp() {
-    //NavController
     val navController = rememberNavController()
     val backStackEntry by navController.currentBackStackEntryAsState()
     val currentScreenRoute = backStackEntry?.destination?.route ?: AppScreens.PostList.route
-    //rutas
+
+    // Determina el título de la TopAppBar basándose en la ruta actual.
     val screenTitle = if (currentScreenRoute.startsWith(AppScreens.PostDetail.route.substringBefore("/"))) {
         "Detalle del Post"
     } else {
@@ -53,12 +54,12 @@ fun PostApp() {
                     titleContentColor = Color.White
                 ),
                 navigationIcon = {
-                    //SOlo muestra el boton de atras si estamos en la pantalla de detalle
+                    // Muestra el botón de "atrás" solo si hay una pantalla anterior en la pila de navegación.
                     if (navController.previousBackStackEntry != null) {
                         IconButton(onClick = { navController.navigateUp() }) {
                             Icon(
                                 imageVector = Icons.AutoMirrored.Filled.ArrowBack,
-                                contentDescription = "Atras",
+                                contentDescription = "Atrás",
                                 tint = Color.White
                             )
                         }
@@ -73,7 +74,8 @@ fun PostApp() {
         )
     }
 }
-//EL navHOst donde definicimos las rutas, tantas como tengamos (previemanete poniendolas en APpScreens obv)
+
+
 @Composable
 fun AppNavHost(
     navController: NavHostController,
@@ -81,18 +83,21 @@ fun AppNavHost(
 ) {
     NavHost(
         navController = navController,
-        startDestination = AppScreens.PostList.route,
+        startDestination = AppScreens.PostList.route, // La pantalla inicial es la lista de posts
         modifier = modifier
     ) {
+        // Ruta para la pantalla de la lista de posts.
         composable(route = AppScreens.PostList.route) {
-            PostListScreen(onPostClick = {
-                navController.navigate(AppScreens.PostDetail.createRoute(it))
+            PostListScreen(onPostClick = { postId ->
+                // Navega a la pantalla de detalle cuando se hace clic en un post.
+                navController.navigate(AppScreens.PostDetail.createRoute(postId))
             })
         }
+        
+        // Ruta para la pantalla de detalle, que espera un argumento "postId".
         composable(
             route = AppScreens.PostDetail.route,
-            //Le pasamaso el ID! importante para la historia de usuario
-            arguments = listOf(navArgument("postId") { type = NavType.IntType })
+            arguments = listOf(navArgument("postId") { type = NavType.IntType }) // Define el tipo del argumento.
         ) {
             PostDetailScreen()
         }

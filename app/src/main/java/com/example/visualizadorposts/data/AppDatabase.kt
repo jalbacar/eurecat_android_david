@@ -16,7 +16,7 @@ abstract class AppDatabase : RoomDatabase() {
         private var INSTANCE: AppDatabase? = null
 
         /**
-  Instancia de la base de datos
+            Instancia de la base de datos
          */
         fun getInstance(context: Context): AppDatabase {
             //NOs asegurames de que solo se pueda instancia una sola vez

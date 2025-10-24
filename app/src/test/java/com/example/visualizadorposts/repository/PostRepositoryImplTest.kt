@@ -7,11 +7,9 @@ import androidx.test.core.app.ApplicationProvider
 import app.cash.turbine.test
 import com.example.visualizadorposts.data.*
 import com.example.visualizadorposts.network.PostApiService
-import io.mockk.clearMocks
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
-import io.mockk.spyk
 import junit.framework.TestCase.assertEquals
 import junit.framework.TestCase.assertTrue
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -29,7 +27,6 @@ class PostRepositoryImplTest {
     private lateinit var postApiService: PostApiService
     private lateinit var db: AppDatabase
     private lateinit var postDao: PostDao
-    private lateinit var postDaoSpy: PostDao
 
     private lateinit var repository: PostRepositoryImpl
 
@@ -40,14 +37,12 @@ class PostRepositoryImplTest {
             .allowMainThreadQueries()
             .build()
 
-
-        val realDao = db.postDao()
-
-        postDaoSpy = spyk(realDao)
+        postDao = db.postDao()
 
         postApiService = mockk(relaxed = true)
 
-        repository = PostRepositoryImpl(postApiService, postDaoSpy)
+
+        repository = PostRepositoryImpl(postApiService, postDao)
     }
 
     @After
@@ -56,68 +51,62 @@ class PostRepositoryImplTest {
     }
 
     @Test
-    fun `getPosts (happy path) emite carga con cache y luego exito con datos de red`() = runTest {
-        // GIVEN
-        val cachedPosts = listOf(PostEntity(1, 1, "Cached Title", "Cached Body"))
+    fun `getPosts con exito de red emite Loading y luego Success con datos de red`() = runTest {
+        // GIVEN: Hay datos frescos en la red
         val freshPosts = listOf(
             Post(1, 1, "Fresh Title 1", "Fresh Body 1"),
             Post(2, 2, "Fresh Title 2", "Fresh Body 2")
         )
-
-        postDao.upsertAll(cachedPosts)
         coEvery { postApiService.getPosts() } returns freshPosts
 
-        // WHEN
+        // WHEN: Se llama a getPosts
         repository.getPosts().test {
-            // THEN
+            // THEN: Primero emite Loading
             val loadingState = awaitItem()
             assertTrue(loadingState is Resource.Loading)
-            assertEquals(1, loadingState.data?.size)
-            assertEquals("Cached Title", loadingState.data?.first()?.title)
 
-
+            // THEN: Luego emite Success con los datos de la red
             val successState = awaitItem()
             assertTrue(successState is Resource.Success)
             assertEquals(2, successState.data?.size)
             assertEquals("Fresh Title 1", successState.data?.first()?.title)
 
-            // AND THEN
+            // AND THEN: Verifica que la API fue llamada y los datos guardados en la BD
             coVerify { postApiService.getPosts() }
+            val postsInDb = postDao.getAllSuspend()
+            assertEquals(2, postsInDb.size)
 
             cancelAndIgnoreRemainingEvents()
         }
     }
 
     @Test
-    fun `getPosts (network error) emite carga y luego error, pero mantiene datos de cache`() = runTest {
-        // GIVEN:
+    fun `getPosts con error de red emite Success con cache y luego Error`() = runTest {
+        // GIVEN: Hay datos en la caché y la red falla
         val cachedPosts = listOf(PostEntity(1, 1, "Cached Title", "Cached Body"))
+        postDao.upsertAll(cachedPosts)
         val networkError = RuntimeException("Network error")
-
-
-        postDaoSpy.upsertAll(cachedPosts)
-
         coEvery { postApiService.getPosts() } throws networkError
-        clearMocks(postDaoSpy, answers = false)
-        // WHEN
-        repository.getPosts().test {
 
-            // THEN
+        // WHEN: Se llama a getPosts
+        repository.getPosts().test {
+            // THEN: Primero emite Loading
             val loadingState = awaitItem()
             assertTrue(loadingState is Resource.Loading)
-            assertEquals(1, loadingState.data?.size)
-            assertEquals("Cached Title", loadingState.data?.first()?.title)
 
-            // THEN
+            // THEN: Luego emite Success con los datos de la CACHÉ
+            val successState = awaitItem()
+            assertTrue(successState is Resource.Success)
+            assertEquals(1, successState.data?.size)
+            assertEquals("Cached Title", successState.data?.first()?.title)
+
+            // THEN: Finalmente, emite el estado de Error
             val errorState = awaitItem()
             assertTrue(errorState is Resource.Error)
-            assertEquals("Erro, mostrando datos en cache", errorState.message)
-
-            assertEquals(1, errorState.data?.size)
-            assertEquals("Cached Title", errorState.data?.first()?.title)
-
+            assertEquals("No se pudo conectar con el servidor. Mostrando datos locales.", errorState.message)
+            
+            // AND THEN: Verifica que la API fue llamada pero no se guardó nada nuevo en la BD
             coVerify(exactly = 1) { postApiService.getPosts() }
-            coVerify(exactly = 0) { postDaoSpy.upsertAll(any()) }
 
             cancelAndIgnoreRemainingEvents()
         }

@@ -9,8 +9,13 @@ import io.ktor.serialization.kotlinx.json.json
 import kotlinx.serialization.json.Json
 import org.koin.dsl.module
 
+/**
+ * Módulo de Koin para las dependencias de red (Ktor).
+ */
 val networkModule = module {
-    // Definición para crear un HttpClient
+    /**
+     * Proporciona una instancia única (singleton) de HttpClient
+     */
     single {
         HttpClient(CIO) {
             install(ContentNegotiation) {
@@ -23,6 +28,9 @@ val networkModule = module {
         }
     }
 
-
+    /**
+     * Proporciona una instancia única de PostApiServiceImpl y la vincula a la interfaz PostApiService.
+     * Koin inyectará automáticamente el HttpClient (definido arriba) en el constructor de PostApiServiceImpl.
+     */
     single<PostApiService> { PostApiServiceImpl(get()) }
 }

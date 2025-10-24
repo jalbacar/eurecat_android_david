@@ -14,6 +14,12 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.visualizadorposts.viewmodel.PostDetailViewModel
 import org.koin.androidx.compose.koinViewModel
 
+/**
+ * Composable que representa la pantalla de detalle de una publicación.
+ * Muestra el título y el cuerpo completos de un post específico
+ *
+ * @param viewModel La instancia de [PostDetailViewModel] inyectada por Koin, responsable de la lógica.
+ */
 @Composable
 fun PostDetailScreen(
     viewModel: PostDetailViewModel = koinViewModel()
@@ -37,11 +43,11 @@ fun PostDetailScreen(
                 .padding(paddingValues)
         ) {
             when {
-                // Muestra el indicador de carga solo si no hay datos previos
+                // Muestra un indicador de carga si se está cargando y no hay datos previos.
                 uiState.isLoading && uiState.post == null -> {
                     CircularProgressIndicator(modifier = Modifier.align(Alignment.Center))
                 }
-                // Muestra el error solo si no hay datos que mostrar
+                // Muestra un mensaje de error si la carga falla y no hay datos en caché.
                 uiState.userMessage != null && uiState.post == null -> {
                     Text(
                         text = uiState.userMessage!!,
@@ -49,12 +55,12 @@ fun PostDetailScreen(
                         modifier = Modifier.align(Alignment.Center)
                     )
                 }
-                // Cuando hay un post lo muestra
+                // Muestra los detalles de la publicación cuando están disponibles.
                 uiState.post != null -> {
                     Column(
                         modifier = Modifier
                             .fillMaxSize()
-                            .verticalScroll(rememberScrollState())
+                            .verticalScroll(rememberScrollState()) // Permite el scroll si el contenido es largo
                             .padding(16.dp)
                     ) {
                         Card(
@@ -70,14 +76,11 @@ fun PostDetailScreen(
                                     style = MaterialTheme.typography.headlineMedium,
                                     fontWeight = FontWeight.Bold
                                 )
-                                HorizontalDivider(
-                                    thickness = DividerDefaults.Thickness,
-                                    color = DividerDefaults.color
-                                )
+                                HorizontalDivider()
                                 Text(
                                     text = uiState.post!!.body,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.5
+                                    lineHeight = MaterialTheme.typography.bodyLarge.lineHeight * 1.5 // Aumenta el interlineado para mejorar la legibilidad
                                 )
                             }
                         }
